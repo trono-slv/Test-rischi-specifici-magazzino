@@ -1,18 +1,23 @@
-# 🎓 Quiz Valutazione Rischi in Magazzino
-## 🔗 Link
-[Avvia Quiz](https://trono-slv.github.io/Test-rischi-specifici-magazzino/)
-Test interattivo di verifica competenze SSL (Sicurezza sui Luoghi di Lavoro) per magazzinieri e addetti logistica.
+# Rischi specifici in magazzino — Test
 
-## 📚 Caratteristiche
-- **128 domande** paniere completo D.Lgs. 81/2008
-- **15 domande** estratte casualmente
-- **20 minuti** di tempo
-- **Punteggio immediato** con suggerimenti
+**Autore: Dott. Salvatore Trono** — Formatore in sicurezza sul lavoro
 
-## 👨‍🏫 Autore
-**Dott. Salvatore Trono**  
-Laureato in Servizi Giuridici per l'Impresa  
-Formatore • Esperto in Sicurezza sui Luoghi di Lavoro
+👉 **Apri il test:** https://trono-slv.github.io/Test-rischi-specifici-magazzino/
 
-## ⚠️ Disclaimer
-Materiale didattico - non sostituisce formazione obbligatoria.
+📚 **Teoria collegata:** https://trono-slv.github.io/Valutazione-dei-rischi-in-magazzino/
+
+Test di autovalutazione per magazzinieri e addetti alla logistica.
+
+- 80 domande in archivio, 15 estratte a caso a ogni prova
+- 20 minuti di tempo, soglia di superamento 60%
+- Avanzamento automatico, riepilogo finale con spiegazioni e riferimenti normativi
+
+---
+
+## ⚖️ Diritti d'autore — Riproduzione vietata
+
+© Dott. Salvatore Trono — Tutti i diritti riservati.
+
+Questo materiale (domande, risposte, spiegazioni, testi, grafica e codice) è un'opera dell'ingegno tutelata dalla **Legge 22 aprile 1941, n. 633** sul diritto d'autore.
+È **vietato** utilizzarlo, riprodurlo anche in parte, copiarlo, distribuirlo, diffonderlo o pubblicarlo con qualsiasi mezzo **senza l'espressa autorizzazione scritta dell'autore**.
+La visibilità pubblica di questa repository non costituisce licenza d'uso. Le violazioni sono perseguibili ai sensi degli artt. 171 e seguenti della L. 633/1941.
