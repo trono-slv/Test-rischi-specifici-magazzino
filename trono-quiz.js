@@ -14,6 +14,27 @@
   if (!C || !C.domande || !C.domande.length) return;
 
   var N = Math.min(C.numeroDomande || 15, C.domande.length);
+  var G = C.gara || null; /* modalità gara: nome, punti, classifica del giorno */
+  var LB_KEY = G ? (G.chiave || "trono-classifica:" + location.pathname) : null;
+  function oggi() { var d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+  function leggiLB() { try { return JSON.parse(localStorage.getItem(LB_KEY)) || []; } catch (e) { return []; } }
+  function scriviLB(a) { try { localStorage.setItem(LB_KEY, JSON.stringify(a.slice(-500))); return true; } catch (e) { return false; } }
+  function classificaOggi() { return leggiLB().filter(function (e) { return e.g === oggi(); }).sort(function (a, b) { return b.p - a.p || a.t - b.t; }).slice(0, 10); }
+  function disegnaLB(box, mio) {
+    box.innerHTML = "";
+    var lista = classificaOggi();
+    if (!lista.length) { box.appendChild(el("p", "tq-sub", "Nessun risultato oggi: sii il primo!")); return; }
+    var ol = el("ol", "tq-lb");
+    var med = ["🥇", "🥈", "🥉"];
+    lista.forEach(function (e, k) {
+      var li = el("li", mio && e.id === mio ? "me" : "");
+      li.appendChild(el("span", "pos", med[k] || String(k + 1)));
+      var n = el("span", "nm"); n.appendChild(el("b", "", e.n + (mio && e.id === mio ? " (tu)" : ""))); n.appendChild(el("small", "", e.c + "/" + e.tot + " corrette · " + mmss(e.t)));
+      li.appendChild(n); li.appendChild(el("span", "pt", e.p + " pt"));
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+  }
   var MINUTI = C.minuti || 30;
   var SOGLIA = C.soglia || 60;
   var LETTERE = ["A", "B", "C", "D", "E", "F"];
@@ -76,6 +97,7 @@
         '<div class="tq-links" id="links"></div>' +
         '<div class="tq-legal" role="note"><strong>⚖️ Avviso legale — Riproduzione vietata</strong><p id="legal"></p></div>' +
         '<div class="tq-note" id="note"></div>' +
+        (G ? '<label class="tq-name"><span>👤 Il tuo nome (comparirà in classifica)</span><input type="text" id="pName" maxlength="24" autocomplete="off" placeholder="Nome e cognome"></label>' : '') +
         '<label class="tq-accept"><input type="checkbox" id="accept"> <span>Ho letto l\'avviso legale e mi impegno a usare il test solo per la mia formazione personale.</span></label>' +
         '<button class="tq-btn" id="bStart" disabled>Inizia il test</button>' +
         '<a class="tq-btn ghost tq-mt hidden" id="bTeoria">📖 Studia la teoria</a>' +
@@ -103,6 +125,7 @@
           '</div>' +
           '<div class="tq-btns"><button class="tq-btn" id="bAgain">Nuovo test</button><button class="tq-btn ghost" id="bHome">Torna all\'inizio</button></div>' +
         '</div>' +
+        (G ? '<div class="tq-card"><h2>🏆 Classifica di oggi</h2><p class="tq-sub" id="lbNote"></p><div id="lb"></div></div>' : '') +
         '<div class="tq-card"><h2>Riepilogo delle risposte</h2>' +
           '<div class="tq-filter"><button id="fKo" class="on">Solo errori</button><button id="fAll">Tutte</button></div>' +
           '<ul class="tq-review" id="review"></ul></div>' +
@@ -138,10 +161,22 @@
   var ATTESA = C.attesa || 1000; /* ms prima di passare alla domanda successiva */
   var passo = null;
 
+  if (C.soloClassifica && G) {
+    $("#sStart .tq-card").innerHTML = '<h1>🏆 Classifica di oggi</h1><p class="tq-sub">' + C.titolo + ' · migliori 10 risultati di oggi su questo dispositivo</p><div id="lbSolo"></div><a class="tq-btn tq-mt" href="index.html">✍️ Vai al test</a>';
+    disegnaLB($("#lbSolo"), null);
+    setInterval(function () { disegnaLB($("#lbSolo"), null); }, 10000);
+    return;
+  }
+
   /* ---------- Stato ---------- */
   var domande = [], i = 0, risposte = [], fine = 0, tick = null, attivo = false, inizio = 0, scaduto = false;
 
-  $("#accept").addEventListener("change", function () { $("#bStart").disabled = !this.checked; });
+  function abilita() {
+    var okNome = !G || $("#pName").value.trim().length >= 2;
+    $("#bStart").disabled = !($("#accept").checked && okNome);
+  }
+  $("#accept").addEventListener("change", abilita);
+  if (G) $("#pName").addEventListener("input", abilita);
   $("#bStart").addEventListener("click", avvia);
   $("#bTopHome").addEventListener("click", function () {
     if (attivo) $("#modal").classList.remove("hidden"); else vaiHome();
@@ -180,6 +215,7 @@
       var opz = q.r.map(function (t, k) { return { t: t, giusta: k === 0 }; });
       return { d: q.d, s: q.s, rif: q.rif, opz: mescola(opz) };
     });
+    if (G && $("#pName").value.trim().length < 2) { mostra("sStart"); $("#pName").focus(); return; }
     i = 0; risposte = []; scaduto = false; attivo = true;
     inizio = Date.now(); fine = inizio + MINUTI * 60000;
     clearInterval(tick); clearTimeout(passo); tick = setInterval(aggiornaTimer, 500); aggiornaTimer();
@@ -268,6 +304,18 @@
     $("#stOk").textContent = giuste;
     $("#stKo").textContent = N - giuste;
     $("#stTime").textContent = mmss(usato);
+    if (G) {
+      var mult = usato < (G.bonus1 || 900) ? 1.5 : usato < (G.bonus2 || 1800) ? 1.2 : 1;
+      var punti = Math.round(giuste * 10 * mult);
+      var id = Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+      var lb = leggiLB();
+      lb.push({ id: id, n: $("#pName").value.trim().slice(0, 24), p: punti, c: giuste, tot: N, t: Math.round(usato), g: oggi() });
+      var salvato = scriviLB(lb);
+      $("#stTime").textContent = mmss(usato);
+      $("#resMsg").textContent += " Punteggio: " + punti + " punti" + (mult > 1 ? " (bonus velocità ×" + mult + ")." : ".");
+      $("#lbNote").textContent = salvato ? "Classifica salvata su questo dispositivo." : "Non è stato possibile salvare il risultato in questo browser.";
+      disegnaLB($("#lb"), id);
+    }
     filtro(giuste < N);
     mostra("sRes");
   }
