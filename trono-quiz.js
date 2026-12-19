@@ -12,7 +12,10 @@
 
   var C = window.QUIZ;
   if (!C || !C.domande || !C.domande.length) return;
+  var AUTORE = C.autore || "Dott. Salvatore Trono";
 
+  var LIV = C.livelli || null; /* es. { base: {n:10, etichetta:"Base"}, ... } */
+  if (LIV) C.numeroDomande = Object.keys(LIV).reduce(function (t, k) { return t + LIV[k].n; }, 0);
   var N = Math.min(C.numeroDomande || 15, C.domande.length);
   var G = C.gara || null; /* modalità gara: nome, punti, classifica del giorno */
   var LB_KEY = G ? (G.chiave || "trono-classifica:" + location.pathname) : null;
@@ -41,7 +44,7 @@
 
   var AVVISO =
     "Questo test, con tutte le sue domande, risposte, spiegazioni, testi e grafica, è un'opera dell'ingegno " +
-    "di proprietà esclusiva del Dott. Salvatore Trono, tutelata dalla Legge 22 aprile 1941, n. 633 " +
+    "di proprietà esclusiva di " + AUTORE + ", tutelata dalla Legge 22 aprile 1941, n. 633 " +
     "(Legge sul diritto d'autore). È vietato utilizzarlo, riprodurlo anche in parte, copiarlo, " +
     "distribuirlo, diffonderlo o pubblicarlo con qualsiasi mezzo, senza l'espressa autorizzazione scritta " +
     "dell'autore. È consentito solo l'uso personale da parte dei corsisti a cui è stato fornito il link. " +
@@ -69,13 +72,13 @@
 
   /* ---------- Costruzione pagina ---------- */
   document.body.setAttribute("data-area", C.area || "sicurezza");
-  document.title = C.titolo + " | Dott. Salvatore Trono";
+  document.title = C.titolo + " | " + AUTORE;
   var anno = new Date().getFullYear();
 
   document.body.innerHTML =
     '<header class="tq-top"><div class="tq-top-in">' +
       '<div class="tq-logo" aria-hidden="true">ST</div>' +
-      '<div class="tq-author"><b>Dott. Salvatore Trono</b><span></span></div>' +
+      '<div class="tq-author"><b>' + AUTORE + '</b><span></span></div>' +
       '<div class="tq-area"></div>' +
       '<button class="tq-home hidden" id="bTopHome" type="button">🏠 Home</button>' +
     '</div></header>' +
@@ -94,6 +97,7 @@
           '<li>Tocca la risposta: vedi subito se è giusta e dopo un secondo passi alla domanda successiva.</li>' +
           '<li>Alla fine trovi il punteggio e il riepilogo degli errori con le spiegazioni.</li>' +
         '</ul>' +
+        (C.argomenti ? '<div class="tq-arg"><p class="tq-links-tit">🎯 Su cosa vuoi esercitarti?</p><div class="tq-arg-list" id="argList"></div></div>' : '') +
         '<div class="tq-links" id="links"></div>' +
         '<div class="tq-legal" role="note"><strong>⚖️ Avviso legale — Riproduzione vietata</strong><p id="legal"></p></div>' +
         '<div class="tq-note" id="note"></div>' +
@@ -105,7 +109,7 @@
 
       /* Quiz */
       '<section id="sQuiz" class="hidden"><div class="tq-card">' +
-        '<div class="tq-bar-top"><div class="tq-count">Domanda <span id="qi"></span> <small>di ' + N + '</small></div>' +
+        '<div class="tq-bar-top"><div class="tq-count">Domanda <span id="qi"></span> <small>di ' + N + '</small> <span class="tq-lv hidden" id="qLv"></span></div>' +
         '<div class="tq-timer" id="timer" aria-live="off"></div></div>' +
         '<div class="tq-progress"><i id="prog"></i></div>' +
         '<p class="tq-q" id="qText"></p>' +
@@ -123,6 +127,7 @@
             '<div class="tq-stat"><b id="stKo"></b><span>sbagliate o vuote</span></div>' +
             '<div class="tq-stat"><b id="stTime"></b><span>tempo usato</span></div>' +
           '</div>' +
+          (LIV ? '<div class="tq-lvstats" id="lvStats"></div>' : '') +
           '<div class="tq-btns"><button class="tq-btn" id="bAgain">Nuovo test</button><button class="tq-btn ghost" id="bHome">Torna all\'inizio</button></div>' +
         '</div>' +
         (G ? '<div class="tq-card"><h2>🏆 Classifica di oggi</h2><p class="tq-sub" id="lbNote"></p><div id="lb"></div></div>' : '') +
@@ -131,7 +136,7 @@
           '<ul class="tq-review" id="review"></ul></div>' +
       '</section>' +
     '</main>' +
-    '<footer class="tq-foot">© ' + anno + ' <b>Dott. Salvatore Trono</b> — Tutti i diritti riservati.<br>' +
+    '<footer class="tq-foot">© ' + anno + ' <b>' + AUTORE + '</b> — Tutti i diritti riservati.<br>' +
     'Riproduzione, diffusione e uso vietati senza autorizzazione scritta dell\'autore (L. 633/1941).</footer>' +
     '<div class="tq-modal hidden" id="modal" role="dialog" aria-modal="true"><div class="tq-modal-box">' +
       '<h2>Interrompere il test?</h2><p class="tq-sub">Le risposte date finora andranno perse.</p>' +
@@ -147,6 +152,20 @@
   $("#cS").textContent = SOGLIA + "%";
   $("#legal").textContent = AVVISO;
   if (C.nota) $("#note").textContent = C.nota; else $("#note").remove();
+  var ARG = "";
+  if (C.argomenti) {
+    var al = $("#argList");
+    [{ id: "", etichetta: C.etichettaTutti || "Tutti gli argomenti" }].concat(C.argomenti).forEach(function (a) {
+      var b = el("button", "tq-arg-b" + (a.id === "" ? " on" : ""), a.etichetta);
+      b.type = "button"; b.setAttribute("aria-pressed", a.id === "" ? "true" : "false");
+      b.addEventListener("click", function () {
+        ARG = a.id;
+        al.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); x.setAttribute("aria-pressed", "false"); });
+        b.classList.add("on"); b.setAttribute("aria-pressed", "true");
+      });
+      al.appendChild(b);
+    });
+  }
   if (C.teoria) { var bt = $("#bTeoria"); bt.href = C.teoria; bt.classList.remove("hidden"); }
   if (C.collegamenti && C.collegamenti.length) {
     var lk = $("#links");
@@ -211,9 +230,17 @@
   }
 
   function avvia() {
-    domande = mescola(C.domande).slice(0, N).map(function (q) {
+    var scelte, pool = C.domande;
+    if (C.argomenti && ARG) pool = C.domande.filter(function (q) { return q.a === ARG; });
+    if (LIV) {
+      scelte = [];
+      Object.keys(LIV).forEach(function (k) {
+        scelte = scelte.concat(mescola(pool.filter(function (q) { return q.l === k; })).slice(0, LIV[k].n));
+      });
+    } else scelte = mescola(pool).slice(0, N);
+    domande = scelte.map(function (q) {
       var opz = q.r.map(function (t, k) { return { t: t, giusta: k === 0 }; });
-      return { d: q.d, s: q.s, rif: q.rif, opz: mescola(opz) };
+      return { d: q.d, s: q.s, rif: q.rif, l: q.l, opz: mescola(opz) };
     });
     if (G && $("#pName").value.trim().length < 2) { mostra("sStart"); $("#pName").focus(); return; }
     i = 0; risposte = []; scaduto = false; attivo = true;
@@ -235,6 +262,7 @@
     $("#qi").textContent = i + 1;
     $("#prog").style.width = (i / N * 100) + "%";
     $("#qText").textContent = q.d;
+    if (LIV && q.l && LIV[q.l]) { var lv = $("#qLv"); lv.textContent = LIV[q.l].etichetta; lv.className = "tq-lv lv-" + q.l; }
     var box = $("#opts"); box.innerHTML = "";
     q.opz.forEach(function (o, k) {
       var b = el("button", "tq-opt");
@@ -283,7 +311,7 @@
       var ok = r === g;
       if (ok) giuste++;
       var li = el("li", ok ? "ok" : "ko");
-      li.appendChild(el("div", "q", (n + 1) + ". " + q.d));
+      li.appendChild(el("div", "q", (n + 1) + ". " + (LIV && q.l ? "[" + LIV[q.l].etichetta + "] " : "") + q.d));
       if (!ok) li.appendChild(el("div", "a ko", "La tua risposta: " + (r == null ? "nessuna (tempo scaduto)" : q.opz[r].t)));
       li.appendChild(el("div", "a ok", (ok ? "✓ " : "Risposta giusta: ") + q.opz[g].t));
       if (q.s) li.appendChild(el("div", "s", q.s));
@@ -315,6 +343,15 @@
       $("#resMsg").textContent += " Punteggio: " + punti + " punti" + (mult > 1 ? " (bonus velocità ×" + mult + ")." : ".");
       $("#lbNote").textContent = salvato ? "Classifica salvata su questo dispositivo." : "Non è stato possibile salvare il risultato in questo browser.";
       disegnaLB($("#lb"), id);
+    }
+    if (LIV) {
+      var box = $("#lvStats"); box.innerHTML = "";
+      Object.keys(LIV).forEach(function (k) {
+        var tot = 0, ok = 0;
+        domande.forEach(function (q, n) { if (q.l === k) { tot++; if (risposte[n] === q.opz.findIndex(function (o) { return o.giusta; })) ok++; } });
+        var c = el("div", "tq-stat lv-" + k); c.appendChild(el("b", "", ok + "/" + tot)); c.appendChild(el("span", "", "livello " + LIV[k].etichetta.toLowerCase()));
+        box.appendChild(c);
+      });
     }
     filtro(giuste < N);
     mostra("sRes");
