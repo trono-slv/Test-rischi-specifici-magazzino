@@ -238,9 +238,15 @@
         scelte = scelte.concat(mescola(pool.filter(function (q) { return q.l === k; })).slice(0, LIV[k].n));
       });
     } else scelte = mescola(pool).slice(0, N);
-    domande = scelte.map(function (q) {
-      var opz = q.r.map(function (t, k) { return { t: t, giusta: k === 0 }; });
-      return { d: q.d, s: q.s, rif: q.rif, l: q.l, opz: mescola(opz) };
+    /* posizione della risposta giusta distribuita in modo uniforme: A, B, C e D circa il 25% ciascuna */
+    var posti = mescola(scelte.map(function (q, n) { return n % 4; }));
+    domande = scelte.map(function (q, n) {
+      var giusta = { t: q.r[0], giusta: true };
+      var errate = mescola(q.r.slice(1).map(function (t) { return { t: t, giusta: false }; }));
+      var opz;
+      if (q.r.length === 4) { opz = errate.slice(); opz.splice(posti[n], 0, giusta); }
+      else opz = mescola([giusta].concat(errate));
+      return { d: q.d, s: q.s, rif: q.rif, l: q.l, opz: opz };
     });
     if (G && $("#pName").value.trim().length < 2) { mostra("sStart"); $("#pName").focus(); return; }
     i = 0; risposte = []; scaduto = false; attivo = true;
@@ -269,7 +275,7 @@
       b.type = "button";
       b.appendChild(el("span", "k", LETTERE[k]));
       b.appendChild(el("span", "", o.t));
-      b.addEventListener("click", function () { scegli(k); });
+      b.addEventListener("click", function () { b.blur(); scegli(k); });
       box.appendChild(b);
     });
     $("#fb").className = "tq-fb tq-fb-mini hidden";

@@ -145,7 +145,10 @@ h2 { font-size: 1.2rem; margin: 0 0 10px; }
   min-height: 56px; padding: 13px 14px; border-radius: var(--radius-s);
   background: var(--card); border: 1.5px solid var(--line); line-height: 1.4;
 }
-.tq-opt:hover:not(:disabled) { border-color: var(--accent); }
+/* il bordo al passaggio del mouse solo su PC: sul telefono il tocco lasciava evidenziato il pulsante nella domanda successiva */
+@media (hover: hover) and (pointer: fine) { .tq-opt:hover:not(:disabled) { border-color: var(--accent); } }
+.tq-opt { -webkit-tap-highlight-color: transparent; }
+.tq-opt:focus:not(:focus-visible) { outline: none; }
 .tq-opt .k {
   flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center;
   background: var(--bg); font-weight: 800; font-size: 14px; color: var(--ink-2);
